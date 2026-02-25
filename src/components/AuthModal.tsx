@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import Link from "next/link";
 import { X, Mail, Lock, LogIn, UserPlus, Github, User, Phone, Eye, EyeOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useLoader } from "@/lib/contexts/LoaderContext";
@@ -290,6 +291,12 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                                             {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                                         </button>
                                     </div>
+                                </div>
+                            )}
+
+                            {!isLogin && (
+                                <div className="text-xs text-center text-gray-400 mt-2">
+                                    By signing up, you agree to our <Link href="/privacy-policy" onClick={onClose} className="text-primary hover:text-primary-hover hover:underline transition-colors font-medium">Privacy Policy</Link>
                                 </div>
                             )}
 
