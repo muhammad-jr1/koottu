@@ -15,22 +15,52 @@ export default function UserSearchModal({ isOpen, onClose }: UserSearchModalProp
     const [query, setQuery] = useState("");
     const [results, setResults] = useState<any[]>([]);
     const [isSearching, setIsSearching] = useState(false);
+    const [currentUserId, setCurrentUserId] = useState<string | null>(null);
     const supabase = createClient();
     const router = useRouter();
 
     useEffect(() => {
+        supabase.auth.getUser().then(({ data: { user } }) => {
+            if (user) setCurrentUserId(user.id);
+        });
+    }, [supabase]);
+
+    useEffect(() => {
         const searchUsers = async () => {
+            setIsSearching(true);
+
             if (!query.trim()) {
-                setResults([]);
+                // Suggest users when query is empty
+                let q = supabase
+                    .from("profiles")
+                    .select("id, username, name, avatar_url, bio")
+                    .limit(5);
+
+                if (currentUserId) {
+                    q = q.neq("id", currentUserId);
+                }
+
+                const { data, error } = await q;
+
+                if (!error && data) {
+                    setResults(data);
+                }
+                setIsSearching(false);
                 return;
             }
 
             setIsSearching(true);
-            const { data, error } = await supabase
+            let q = supabase
                 .from("profiles")
                 .select("id, username, name, avatar_url, bio")
                 .ilike("username", `%${query}%`)
                 .limit(10);
+
+            if (currentUserId) {
+                q = q.neq("id", currentUserId);
+            }
+
+            const { data, error } = await q;
 
             if (!error && data) {
                 setResults(data);
@@ -69,7 +99,7 @@ export default function UserSearchModal({ isOpen, onClose }: UserSearchModalProp
 
                     <div className="p-6">
                         {/* Search Input */}
-                        <div className="relative mb-6">
+                        <div className="relative mb-4">
                             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                             <input
                                 type="text"
@@ -80,6 +110,12 @@ export default function UserSearchModal({ isOpen, onClose }: UserSearchModalProp
                                 autoFocus
                             />
                         </div>
+
+                        {!query.trim() && !isSearching && results.length > 0 && (
+                            <div className="mb-2 px-1">
+                                <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Suggested Users</h3>
+                            </div>
+                        )}
 
                         {/* Results List */}
                         <div className="space-y-2 max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar">
